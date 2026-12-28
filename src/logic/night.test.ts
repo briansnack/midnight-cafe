@@ -95,6 +95,18 @@ describe('customers', () => {
     expect(night).toMatchObject({ lives: LIVES - 1, lostCount: 1 });
   });
 
+  it('hide the order after 4 seconds only when they are aliens', () => {
+    const alien = nightWithWaitingCustomer({ customers: ['alien'] });
+    alien.night.update(3999);
+    expect(alien.customer.isOrderVisible).toBe(true);
+    alien.night.update(1);
+    expect(alien.customer.isOrderVisible).toBe(false);
+
+    const ghost = nightWithWaitingCustomer();
+    ghost.night.update(10000);
+    expect(ghost.customer.isOrderVisible).toBe(true);
+  });
+
   it('reject invalid state transitions', () => {
     const { customer } = nightWithWaitingCustomer();
     expect(() => customer.transition('entering')).toThrow();

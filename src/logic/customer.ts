@@ -23,6 +23,7 @@ export class Customer {
   state: CustomerState = 'entering';
   stateMs = 0;
   patienceMs: number;
+  private waitedMs = 0;
 
   constructor(
     readonly id: number,
@@ -35,6 +36,10 @@ export class Customer {
 
   get patienceRatio(): number {
     return this.patienceMs / CUSTOMERS[this.kind].patienceMs;
+  }
+
+  get isOrderVisible(): boolean {
+    return this.waitedMs < (CUSTOMERS[this.kind].orderVisibleMs ?? Infinity);
   }
 
   get isGone(): boolean {
@@ -61,6 +66,7 @@ export class Customer {
         if (this.stateMs >= ENTER_MS) this.transition('waiting');
         break;
       case 'waiting':
+        this.waitedMs += deltaMs;
         this.losePatience(deltaMs);
         if (this.patienceMs === 0) this.transition('angry');
         break;
