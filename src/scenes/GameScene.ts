@@ -93,7 +93,9 @@ export class GameScene extends Phaser.Scene {
     // Losing focus opens the pause menu: time never runs while the player is away.
     const pauseEvents = [Phaser.Core.Events.BLUR, Phaser.Core.Events.HIDDEN];
     for (const event of pauseEvents) this.game.events.on(event, this.pauseGame, this);
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.pauseIfPortrait, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.pauseIfPortrait, this);
       for (const event of pauseEvents) this.game.events.off(event, this.pauseGame, this);
     });
   }
@@ -129,6 +131,11 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(90, () => button.clearTint());
       playSound(this, onClick() ? 'click' : 'wrong');
     });
+  }
+
+  /** Same condition as the "rotate your phone" notice in index.html, which covers the game. */
+  private pauseIfPortrait(): void {
+    if (window.matchMedia('(orientation: portrait) and (pointer: coarse)').matches) this.pauseGame();
   }
 
   /** Freezes everything that moves: the night (see update), tweens and scene timers. */
