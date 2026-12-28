@@ -38,3 +38,13 @@ export function createSounds(scene: Phaser.Scene): void {
 export function playSound(scene: Phaser.Scene, key: SoundKey): void {
   if (scene.cache.audio.exists(key)) scene.sound.play(key);
 }
+
+// Phaser's own mute getter is stale until the browser unlocks audio on the first tap.
+let muted = false;
+
+export const isMuted = (): boolean => muted;
+
+export function toggleMute(scene: Phaser.Scene): void {
+  muted = !muted;
+  scene.sound.mute = muted;
+}

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { toNumber, type Color } from '../art/palette';
-import { playSound } from '../sounds';
+import { isMuted, playSound, toggleMute } from '../sounds';
 
 /** Centered pixel text. The font only has capital letters. */
 export function addText(scene: Phaser.Scene, x: number, y: number, content: string, color: Color = 'white', scale = 1) {
@@ -36,9 +36,9 @@ export function addIconButton(scene: Phaser.Scene, x: number, y: number, texture
 }
 
 export function addMuteButton(scene: Phaser.Scene, x: number, y: number) {
-  const texture = () => (scene.sound.mute ? 'soundOff' : 'soundOn');
+  const texture = () => (isMuted() ? 'soundOff' : 'soundOn');
   const button = addIconButton(scene, x, y, texture(), () => {
-    scene.sound.mute = !scene.sound.mute;
+    toggleMute(scene);
     button.setTexture(texture());
   });
   return button;
