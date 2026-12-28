@@ -16,9 +16,9 @@ export const SEATS = 3;
 export const LIVES = 3;
 
 export const NIGHTS: readonly NightConfig[] = [
-  { goal: 50, spawnEveryMs: 8500, maxExtras: 1, customers: ['ghost'] },
-  { goal: 65, spawnEveryMs: 8000, maxExtras: 1, customers: ['ghost', 'ghost', 'vampire'] },
-  { goal: 75, spawnEveryMs: 7500, maxExtras: 2, customers: ['ghost', 'vampire', 'cat'] },
-  { goal: 85, spawnEveryMs: 7500, maxExtras: 2, customers: ['ghost', 'cat', 'alien', 'alien'] },
-  { goal: 100, spawnEveryMs: 6500, maxExtras: 2, customers: ['ghost', 'vampire', 'cat', 'alien'] },
+  { goal: 65, spawnEveryMs: 8500, maxExtras: 1, customers: ['ghost'] },
+  { goal: 85, spawnEveryMs: 8000, maxExtras: 1, customers: ['ghost', 'ghost', 'vampire'] },
+  { goal: 100, spawnEveryMs: 7500, maxExtras: 2, customers: ['ghost', 'vampire', 'cat'] },
+  { goal: 110, spawnEveryMs: 6800, maxExtras: 2, customers: ['ghost', 'cat', 'alien', 'alien'] },
+  { goal: 130, spawnEveryMs: 5800, maxExtras: 2, customers: ['ghost', 'vampire', 'cat', 'alien'] },
 ];
