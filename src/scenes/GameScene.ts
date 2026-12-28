@@ -60,7 +60,7 @@ export class GameScene extends Phaser.Scene {
     this.night.update(deltaMs);
     for (const event of this.night.events) {
       const x = SEAT_X[event.customer.seat]!;
-      if (event.type === 'served') this.floatText(x, `+${event.earned}`, 'yellow');
+      if (event.type === 'served') this.floatText(x, `+$${event.earned}`, 'yellow');
       if (event.type === 'lost') this.floatText(x, '-1 vida', 'red');
     }
     this.night.events.length = 0;
@@ -85,7 +85,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private syncHud(): void {
-    this.moneyText.setText(`${this.night.money}/${this.night.config.goal}`);
+    this.moneyText.setText(`$${this.night.money}/${this.night.config.goal}`);
     this.clockText.setText(`${Math.ceil(this.night.remainingMs / 1000)}`);
     this.hearts.forEach((heart, i) => heart.setTexture(i < this.night.lives ? 'heart' : 'heartEmpty'));
   }
