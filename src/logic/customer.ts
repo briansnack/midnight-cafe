@@ -1,4 +1,12 @@
-import { ANGRY_MS, ENTER_MS, LEAVE_MS, SERVED_MS, type CustomerKind } from '../data/customers';
+import {
+  ANGRY_MS,
+  CUSTOMERS,
+  ENTER_MS,
+  LEAVE_MS,
+  SERVED_MS,
+  WRONG_ORDER_PENALTY,
+  type CustomerKind,
+} from '../data/customers';
 import type { Order } from './order';
 
 export type CustomerState = 'entering' | 'waiting' | 'served' | 'angry' | 'leaving';
@@ -14,13 +22,20 @@ const TRANSITIONS: Record<CustomerState, readonly CustomerState[]> = {
 export class Customer {
   state: CustomerState = 'entering';
   stateMs = 0;
+  patienceMs: number;
 
   constructor(
     readonly id: number,
     readonly kind: CustomerKind,
     readonly seat: number,
     readonly order: Order,
-  ) {}
+  ) {
+    this.patienceMs = CUSTOMERS[kind].patienceMs;
+  }
+
+  get patienceRatio(): number {
+    return this.patienceMs / CUSTOMERS[this.kind].patienceMs;
+  }
 
   get isGone(): boolean {
     return this.state === 'leaving' && this.stateMs >= LEAVE_MS;
@@ -34,10 +49,31 @@ export class Customer {
     this.stateMs = 0;
   }
 
+  receiveWrongOrder(): void {
+    this.losePatience(CUSTOMERS[this.kind].patienceMs * WRONG_ORDER_PENALTY);
+    this.transition('angry');
+  }
+
   update(deltaMs: number): void {
     this.stateMs += deltaMs;
-    if (this.state === 'entering' && this.stateMs >= ENTER_MS) this.transition('waiting');
-    else if (this.state === 'served' && this.stateMs >= SERVED_MS) this.transition('leaving');
-    else if (this.state === 'angry' && this.stateMs >= ANGRY_MS) this.transition('waiting');
+    switch (this.state) {
+      case 'entering':
+        if (this.stateMs >= ENTER_MS) this.transition('waiting');
+        break;
+      case 'waiting':
+        this.losePatience(deltaMs);
+        if (this.patienceMs === 0) this.transition('angry');
+        break;
+      case 'served':
+        if (this.stateMs >= SERVED_MS) this.transition('leaving');
+        break;
+      case 'angry':
+        if (this.stateMs >= ANGRY_MS) this.transition(this.patienceMs > 0 ? 'waiting' : 'leaving');
+        break;
+    }
+  }
+
+  private losePatience(ms: number): void {
+    this.patienceMs = Math.max(0, this.patienceMs - ms);
   }
 }
