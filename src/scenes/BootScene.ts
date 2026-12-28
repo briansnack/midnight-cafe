@@ -12,6 +12,6 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     createPlaceholders(this);
-    this.scene.start('Game');
+    this.scene.start('Game', { nightIndex: 0 });
   }
 }

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { ENTER_MS, LEAVE_MS } from '../data/customers';
 import { toNumber } from '../art/palette';
 import type { Customer } from '../logic/customer';
+import { addText } from './ui';
 
 export const SEAT_X = [64, 160, 256];
 const CUSTOMER_Y = 86;
@@ -13,6 +14,8 @@ const BAR_WIDTH = 30;
 export class CustomerView {
   private readonly sprite: Phaser.GameObjects.Image;
   private readonly bubble: Phaser.GameObjects.Container;
+  private readonly icons: Phaser.GameObjects.Image[];
+  private readonly forgotten: Phaser.GameObjects.BitmapText;
   private readonly bar: Phaser.GameObjects.Rectangle;
   private readonly barFrame: Phaser.GameObjects.Rectangle;
   private readonly seatX: number;
@@ -24,10 +27,11 @@ export class CustomerView {
   ) {
     this.seatX = SEAT_X[customer.seat]!;
     this.sprite = scene.add.image(-20, CUSTOMER_Y, customer.kind);
-    const icons = [customer.order.base, ...customer.order.extras].map((id, i, all) =>
+    this.icons = [customer.order.base, ...customer.order.extras].map((id, i, all) =>
       scene.add.image((i - (all.length - 1) / 2) * 18, -3, id),
     );
-    this.bubble = scene.add.container(this.seatX, BUBBLE_Y, [scene.add.image(0, 0, 'bubble'), ...icons]).setDepth(2);
+    this.forgotten = addText(scene, 0, -4, '?', 'violet', 2);
+    this.bubble = scene.add.container(this.seatX, BUBBLE_Y, [scene.add.image(0, 0, 'bubble'), ...this.icons, this.forgotten]).setDepth(2);
     this.barFrame = scene.add.rectangle(this.seatX - BAR_WIDTH / 2 - 1, BAR_Y - 1, BAR_WIDTH + 2, 5, toNumber('black')).setOrigin(0).setDepth(2);
     this.bar = scene.add.rectangle(this.seatX - BAR_WIDTH / 2, BAR_Y, BAR_WIDTH, 3).setOrigin(0).setDepth(2);
     // The hit area covers customer and bubble: a comfortable target for a finger.
@@ -46,6 +50,8 @@ export class CustomerView {
     this.sprite.setPosition(Math.round(x), Math.round(CUSTOMER_Y - bob));
     const seated = state === 'waiting' || state === 'angry';
     this.bubble.setVisible(seated);
+    for (const icon of this.icons) icon.setVisible(this.customer.isOrderVisible);
+    this.forgotten.setVisible(!this.customer.isOrderVisible);
     this.barFrame.setVisible(seated);
     const ratio = this.customer.patienceRatio;
     this.bar

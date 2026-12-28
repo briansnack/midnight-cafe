@@ -8,6 +8,32 @@ const ghost = () => {
   return p.outline('black');
 };
 
+const vampire = () => {
+  const p = new Painter(32, 32);
+  // Cape with a tall collar.
+  for (let i = 0; i < 12; i++) p.mirror(3 + Math.max(0, 5 - i), 20 + i, 13, 1, 'navy');
+  p.mirror(4, 12, 4, 10, 'navy').mirror(7, 15, 2, 8, 'red').rect(13, 22, 6, 10, 'white').rect(14, 23, 4, 2, 'red');
+  p.ellipse(16, 13, 7, 9, 'lilac').rect(9, 5, 14, 5, 'black').mirror(9, 9, 2, 4, 'black').ellipse(16, 6, 7, 4, 'black').rect(15, 9, 2, 3, 'black');
+  p.mirror(8, 13, 1, 3, 'lilac').mirror(11, 13, 3, 2, 'red').mirror(11, 12, 3, 1, 'black').rect(13, 18, 6, 1, 'black').mirror(13, 19, 1, 2, 'white');
+  return p.outline('blue');
+};
+
+const cat = () => {
+  const p = new Painter(32, 32);
+  for (let i = 0; i < 7; i++) p.mirror(6, 1 + i, 1 + i, 1, 'orange');
+  p.mirror(7, 4, 2, 4, 'red').ellipse(16, 13, 11, 8, 'orange').rect(15, 5, 2, 4, 'rust').mirror(11, 6, 2, 3, 'rust');
+  p.mirror(9, 11, 4, 4, 'yellow').mirror(11, 11, 1, 4, 'black').ellipse(16, 17, 4, 3, 'white').rect(15, 15, 2, 1, 'red').rect(15, 17, 2, 1, 'black').mirror(3, 15, 4, 1, 'white').mirror(3, 17, 4, 1, 'white');
+  p.mirror(5, 22, 11, 10, 'blue').mirror(4, 24, 1, 8, 'blue').rect(13, 21, 6, 11, 'white').mirror(12, 21, 2, 6, 'navy').rect(15, 22, 2, 8, 'red').rect(14, 22, 4, 2, 'red');
+  return p.outline('black');
+};
+
+const alien = () => {
+  const p = new Painter(32, 32).mirror(9, 2, 1, 5, 'green').mirror(8, 0, 3, 3, 'yellow');
+  p.ellipse(16, 13, 13, 8, 'green').ellipse(16, 17, 7, 6, 'green').mirror(6, 11, 6, 5, 'black').mirror(8, 10, 5, 7, 'black').mirror(8, 11, 2, 2, 'cyan').rect(14, 20, 4, 1, 'black');
+  p.rect(14, 23, 4, 2, 'green').rect(9, 25, 14, 7, 'lavender').mirror(7, 26, 2, 6, 'lavender').rect(13, 27, 6, 3, 'cyan');
+  return p.outline('black');
+};
+
 const mug = (body: 'white' | 'red', drink: 'brown' | 'rust') =>
   new Painter(16, 16).rect(2, 6, 9, 8, body).rect(3, 5, 7, 2, drink).rect(11, 7, 3, 1, body).rect(13, 8, 1, 3, body).rect(11, 11, 3, 1, body).rect(3, 13, 7, 1, 'lilac');
 
@@ -92,6 +118,9 @@ const counter = () => {
 /** Texture key -> placeholder. A PNG named after the key in src/assets/sprites replaces it. */
 export const SPRITES = {
   ghost,
+  vampire,
+  cat,
+  alien,
   coffee,
   tea,
   cocoa,

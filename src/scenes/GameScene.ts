@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
-import { addText } from '../assets';
 import { toNumber, type Color } from '../art/palette';
 import { LIVES, NIGHTS } from '../data/nights';
 import { COFFEE_BREW_MS, type IngredientId } from '../data/recipes';
 import { Night } from '../logic/night';
 import { CustomerView, SEAT_X } from './CustomerView';
+import type { NightResult } from './results';
+import { addText } from './ui';
 
 const SHELF_Y = 146;
 const MACHINE_X = 22;
@@ -19,6 +20,7 @@ const SHELF: readonly [IngredientId, number][] = [
 ];
 
 export class GameScene extends Phaser.Scene {
+  private nightIndex = 0;
   private night!: Night;
   private views = new Map<number, CustomerView>();
   private trayIcons!: Phaser.GameObjects.Container;
@@ -33,8 +35,9 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  create(): void {
-    this.night = new Night(NIGHTS[0]!);
+  create({ nightIndex }: { nightIndex: number }): void {
+    this.nightIndex = nightIndex;
+    this.night = new Night(NIGHTS[nightIndex]!);
     this.views.clear();
     this.add.image(0, 0, 'cafe').setOrigin(0);
     this.add.image(0, 100, 'counter').setOrigin(0).setDepth(1);
@@ -67,7 +70,10 @@ export class GameScene extends Phaser.Scene {
     this.syncHud();
     this.syncCustomers();
     this.syncStation();
-    if (this.night.status !== 'playing') this.scene.restart();
+    if (this.night.status !== 'playing') {
+      const result: NightResult = { nightIndex: this.nightIndex, night: this.night };
+      this.scene.start(this.night.status === 'won' ? 'NightSummary' : 'GameOver', result);
+    }
   }
 
   private addButton(x: number, texture: string, onClick: () => void): void {
@@ -86,7 +92,7 @@ export class GameScene extends Phaser.Scene {
 
   private syncHud(): void {
     this.moneyText.setText(`$${this.night.money}/${this.night.config.goal}`);
-    this.clockText.setText(`${Math.ceil(this.night.remainingMs / 1000)}`);
+    this.clockText.setText(`NOITE ${this.nightIndex + 1}  ${Math.ceil(this.night.remainingMs / 1000)}`);
     this.hearts.forEach((heart, i) => heart.setTexture(i < this.night.lives ? 'heart' : 'heartEmpty'));
   }
 

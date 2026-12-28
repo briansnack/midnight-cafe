@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { FONT_CELL, FONT_CHARS, paintFont } from './art/font';
 import type { Painter } from './art/painter';
-import { PALETTE, toNumber, type Color } from './art/palette';
+import { PALETTE } from './art/palette';
 import { SPRITES } from './art/sprites';
 
 export type SpriteKey = keyof typeof SPRITES;
@@ -43,14 +43,4 @@ function addTexture(scene: Phaser.Scene, key: string, painter: Painter): void {
     texture.context.fillRect(i % painter.width, Math.floor(i / painter.width), 1, 1);
   });
   texture.refresh();
-}
-
-/** Centered pixel text. The font only has capital letters. */
-export function addText(scene: Phaser.Scene, x: number, y: number, content: string, color: Color = 'white', scale = 1) {
-  return scene.add
-    .bitmapText(x, y, 'font', content.toUpperCase())
-    .setOrigin(0.5)
-    .setCenterAlign()
-    .setScale(scale)
-    .setTint(toNumber(color));
 }
