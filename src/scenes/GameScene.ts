@@ -2,14 +2,33 @@ import Phaser from 'phaser';
 import { toNumber, type Color } from '../art/palette';
 import { LIVES, NIGHTS } from '../data/nights';
 import { COFFEE_BREW_MS, type IngredientId } from '../data/recipes';
-import { Night } from '../logic/night';
+import { Night, type NightEvent } from '../logic/night';
+import { recordNight } from '../logic/save';
+import { nextStep, type TutorialStep } from '../logic/tutorial';
+import { playSound, type SoundKey } from '../sounds';
+import { loadSave, storeSave } from '../storage';
 import { CustomerView, SEAT_X } from './CustomerView';
 import type { NightResult } from './results';
-import { addText } from './ui';
+import { addIconButton, addMuteButton, addText, addTextButton } from './ui';
 
 const SHELF_Y = 146;
 const MACHINE_X = 22;
 const TRAY_X = 138;
+const TRASH_X = 303;
+const HINTS: Record<TutorialStep['action'], string> = {
+  startCoffee: 'Veja o pedido no balão. Ligue a máquina!',
+  waitCoffee: 'O café leva 2 segundos',
+  takeCoffee: 'Café pronto! Pegue na máquina',
+  add: 'Veja o pedido no balão e pegue o item',
+  clearTray: 'Item errado? Esvazie na lixeira',
+  deliver: 'Tudo certo! Clique no cliente',
+};
+const EVENT_SOUNDS: Record<NightEvent['type'], SoundKey> = {
+  arrived: 'arrive',
+  served: 'correct',
+  wrongOrder: 'wrong',
+  lost: 'wrong',
+};
 const SHELF: readonly [IngredientId, number][] = [
   ['tea', 58],
   ['cocoa', 90],
@@ -29,6 +48,9 @@ export class GameScene extends Phaser.Scene {
 
   private moneyText!: Phaser.GameObjects.BitmapText;
   private clockText!: Phaser.GameObjects.BitmapText;
+  private hint!: Phaser.GameObjects.BitmapText;
+  private arrow!: Phaser.GameObjects.Image;
+  private pauseMenu: Phaser.GameObjects.Container | null = null;
   private hearts: Phaser.GameObjects.Image[] = [];
 
   constructor() {
@@ -39,6 +61,9 @@ export class GameScene extends Phaser.Scene {
     this.nightIndex = nightIndex;
     this.night = new Night(NIGHTS[nightIndex]!);
     this.views.clear();
+    this.pauseMenu = null;
+    // Phaser keeps this flag across scene restarts, and the player may have quit while paused.
+    this.time.paused = false;
     this.add.image(0, 0, 'cafe').setOrigin(0);
     this.add.image(0, 100, 'counter').setOrigin(0).setDepth(1);
 
@@ -51,18 +76,35 @@ export class GameScene extends Phaser.Scene {
     }
     this.add.image(TRAY_X, SHELF_Y, 'tray').setDepth(1);
     this.trayIcons = this.add.container(TRAY_X, SHELF_Y).setDepth(2);
-    this.addButton(303, 'trash', () => this.night.clearTray());
+    this.addButton(TRASH_X, 'trash', () => {
+      this.night.clearTray();
+      return true;
+    });
 
     this.add.rectangle(0, 0, 320, 16, toNumber('black')).setOrigin(0).setDepth(2);
     this.moneyText = addText(this, 4, 7, '', 'yellow').setOrigin(0, 0.5).setDepth(3);
     this.clockText = addText(this, 160, 7, '').setDepth(3);
+    this.hint = addText(this, 160, 119, '', 'yellow').setDepth(3);
+    this.arrow = this.add.image(0, 0, 'arrow').setDepth(4);
+    addMuteButton(this, 284, 7).setDepth(3);
+    addIconButton(this, 306, 7, 'pause', () => this.pauseGame()).setDepth(3);
     this.hearts = Array.from({ length: LIVES }, (_, i) => this.add.image(226 + i * 13, 8, 'heart').setDepth(3));
+
+    // Losing focus opens the pause menu: time never runs while the player is away.
+    const pauseEvents = [Phaser.Core.Events.BLUR, Phaser.Core.Events.HIDDEN];
+    for (const event of pauseEvents) this.game.events.on(event, this.pauseGame, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const event of pauseEvents) this.game.events.off(event, this.pauseGame, this);
+    });
   }
 
   override update(_time: number, deltaMs: number): void {
+    if (this.pauseMenu) return;
     this.night.update(deltaMs);
     for (const event of this.night.events) {
       const x = SEAT_X[event.customer.seat]!;
+      playSound(this, EVENT_SOUNDS[event.type]);
+      if (event.type === 'lost') this.cameras.main.shake(150, 0.01);
       if (event.type === 'served') this.floatText(x, `+$${event.earned}`, 'yellow');
       if (event.type === 'lost') this.floatText(x, '-1 vida', 'red');
     }
@@ -70,19 +112,62 @@ export class GameScene extends Phaser.Scene {
     this.syncHud();
     this.syncCustomers();
     this.syncStation();
+    if (this.nightIndex === 0) this.syncTutorial();
     if (this.night.status !== 'playing') {
+      const won = this.night.status === 'won';
+      storeSave(recordNight(loadSave(), this.nightIndex, won, this.night.money));
+      playSound(this, 'nightEnd');
       const result: NightResult = { nightIndex: this.nightIndex, night: this.night };
-      this.scene.start(this.night.status === 'won' ? 'NightSummary' : 'GameOver', result);
+      this.scene.start(won ? 'NightSummary' : 'GameOver', result);
     }
   }
 
-  private addButton(x: number, texture: string, onClick: () => void): void {
+  private addButton(x: number, texture: string, onClick: () => boolean): void {
     const button = this.add.image(x, SHELF_Y, texture).setDepth(1).setInteractive({ useHandCursor: true });
     button.on('pointerdown', () => {
       button.setTint(toNumber('lilac'));
       this.time.delayedCall(90, () => button.clearTint());
-      onClick();
+      playSound(this, onClick() ? 'click' : 'wrong');
     });
+  }
+
+  /** Freezes everything that moves: the night (see update), tweens and scene timers. */
+  private pauseGame(): void {
+    if (this.pauseMenu) return;
+    this.tweens.pauseAll();
+    this.time.paused = true;
+    const resume = () => {
+      this.pauseMenu?.destroy();
+      this.pauseMenu = null;
+      this.tweens.resumeAll();
+      this.time.paused = false;
+    };
+    // Full-screen and interactive, so clicks do not reach the game behind it.
+    const curtain = this.add.rectangle(160, 90, 320, 180, toNumber('black')).setInteractive();
+    this.pauseMenu = this.add
+      .container(0, 0, [
+        curtain,
+        addText(this, 160, 45, 'Pausado', 'yellow', 2),
+        addText(this, 160, 68, 'Os clientes esperam. Eles têm a eternidade.', 'lilac'),
+        addTextButton(this, 160, 100, 'Continuar', resume),
+        addTextButton(this, 160, 130, 'Sair para o menu', () => this.scene.start('Menu')),
+      ])
+      .setDepth(10);
+  }
+
+  /** Night 1: points at the next click until the first order is served. */
+  private syncTutorial(): void {
+    const step = this.night.servedCount === 0 ? nextStep(this.night) : null;
+    this.hint.setText(step ? HINTS[step.action].toUpperCase() : '');
+    this.arrow.setVisible(step !== null && step.action !== 'waitCoffee');
+    if (!step) return;
+    const bounce = Math.floor(this.night.remainingMs / 250) % 2 ? 2 : 0;
+    if (step.action === 'deliver') this.arrow.setPosition(SEAT_X[step.customer.seat]!, 66 + bounce);
+    else if (step.action === 'clearTray') this.arrow.setPosition(TRASH_X, 127 + bounce);
+    else if ('ingredient' in step) {
+      const x = SHELF.find(([id]) => id === step.ingredient)?.[1] ?? MACHINE_X;
+      this.arrow.setPosition(x, 127 + bounce);
+    }
   }
 
   private floatText(x: number, content: string, color: Color): void {
@@ -119,6 +204,7 @@ export class GameScene extends Phaser.Scene {
     const ids = [tray.base, ...tray.extras].filter((id) => id !== null);
     if (ids.join() === this.trayIcons.list.map((icon) => icon.name).join()) return;
     this.trayIcons.removeAll(true);
+    this.tweens.add({ targets: this.trayIcons, y: { from: SHELF_Y - 4, to: SHELF_Y }, duration: 100 });
     ids.forEach((id, i) => this.trayIcons.add(this.add.image((i - (ids.length - 1) / 2) * 16, 2, id).setName(id)));
   }
 }

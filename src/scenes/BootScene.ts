@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { createPlaceholders, loadSprites } from '../assets';
+import { createSounds } from '../sounds';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -12,6 +13,7 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     createPlaceholders(this);
-    this.scene.start('Game', { nightIndex: 0 });
+    createSounds(this);
+    this.scene.start('Menu');
   }
 }

@@ -3,6 +3,7 @@ import { PALETTE } from './art/palette';
 import { BootScene } from './scenes/BootScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { GameScene } from './scenes/GameScene';
+import { MenuScene } from './scenes/MenuScene';
 import { NightSummaryScene } from './scenes/NightSummaryScene';
 
 const WIDTH = 320;
@@ -31,7 +32,7 @@ const game = new Phaser.Game({
     height: HEIGHT,
     zoom: integerZoom(),
   },
-  scene: [BootScene, GameScene, NightSummaryScene, GameOverScene],
+  scene: [BootScene, MenuScene, GameScene, NightSummaryScene, GameOverScene],
 });
 
 game.scale.on(Phaser.Scale.Events.RESIZE, () => {

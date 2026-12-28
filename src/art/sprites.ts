@@ -89,6 +89,20 @@ const heartShape = (color: 'red' | 'violet') =>
 const heart = () => heartShape('red').rect(3, 3, 1, 1, 'white').outline('black');
 const heartEmpty = () => heartShape('violet').outline('black');
 
+/** Points down. */
+const arrow = () => new Painter(13, 10).rect(5, 1, 3, 4, 'yellow').rect(2, 4, 9, 1, 'yellow').rect(3, 5, 7, 1, 'yellow').rect(4, 6, 5, 1, 'yellow').rect(5, 7, 3, 1, 'yellow').rect(6, 8, 1, 1, 'yellow').outline('black');
+
+const pause = () => new Painter(14, 14).mirror(3, 2, 3, 10, 'lilac');
+const speaker = () => new Painter(14, 14).rect(1, 5, 3, 4, 'lilac').rect(4, 4, 1, 6, 'lilac').rect(5, 3, 1, 8, 'lilac').rect(6, 2, 1, 10, 'lilac');
+const soundOn = () => speaker().rect(8, 5, 1, 4, 'yellow').rect(10, 3, 1, 8, 'yellow').rect(12, 1, 1, 12, 'yellow');
+const soundOff = () => {
+  const p = speaker();
+  for (let i = 0; i < 5; i++) p.rect(8 + i, 5 + i, 1, 1, 'red').rect(12 - i, 5 + i, 1, 1, 'red');
+  return p;
+};
+
+const titlePanel = () => new Painter(320, 180).rect(66, 9, 188, 52, 'black').rect(67, 10, 186, 50, 'rust').rect(69, 12, 182, 46, 'black');
+
 const cafe = () => {
   const p = new Painter(320, 180).rect(0, 0, 320, 180, 'purple');
   // Night outside the window.
@@ -135,6 +149,11 @@ export const SPRITES = {
   bubble,
   heart,
   heartEmpty,
+  arrow,
+  pause,
+  soundOn,
+  soundOff,
+  titlePanel,
   cafe,
   counter,
 };

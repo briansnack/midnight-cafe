@@ -10,6 +10,7 @@ export class GameOverScene extends Phaser.Scene {
   create({ nightIndex, night }: NightResult): void {
     const reason = night.status === 'outOfLives' ? 'A clientela evaporou.' : 'O caixa não bateu a meta.';
     addReport(this, 'Fim de jogo', reason, night);
-    addTextButton(this, 160, 150, 'Repetir noite', () => this.scene.start('Game', { nightIndex }));
+    addTextButton(this, 105, 150, 'Menu', () => this.scene.start('Menu'), 70);
+    addTextButton(this, 200, 150, 'Repetir noite', () => this.scene.start('Game', { nightIndex }), 100);
   }
 }
