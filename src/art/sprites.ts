@@ -58,6 +58,11 @@ const bubble = () => {
   return p.rect(2, 19, 58, 1, 'lilac').outline('black');
 };
 
+const heartShape = (color: 'red' | 'violet') =>
+  new Painter(11, 10).mirror(2, 1, 3, 2, color).rect(1, 2, 9, 3, color).rect(2, 5, 7, 1, color).rect(3, 6, 5, 1, color).rect(4, 7, 3, 1, color).rect(5, 8, 1, 1, color);
+const heart = () => heartShape('red').rect(3, 3, 1, 1, 'white').outline('black');
+const heartEmpty = () => heartShape('violet').outline('black');
+
 const cafe = () => {
   const p = new Painter(320, 180).rect(0, 0, 320, 180, 'purple');
   // Night outside the window.
@@ -99,6 +104,8 @@ export const SPRITES = {
   button,
   trash,
   bubble,
+  heart,
+  heartEmpty,
   cafe,
   counter,
 };

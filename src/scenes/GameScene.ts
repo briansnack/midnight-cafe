@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { toNumber } from '../art/palette';
+import { addText } from '../assets';
+import { toNumber, type Color } from '../art/palette';
+import { LIVES, NIGHTS } from '../data/nights';
 import { COFFEE_BREW_MS, type IngredientId } from '../data/recipes';
 import { Night } from '../logic/night';
-import { CustomerView } from './CustomerView';
+import { CustomerView, SEAT_X } from './CustomerView';
 
 const SHELF_Y = 146;
 const MACHINE_X = 22;
@@ -23,12 +25,16 @@ export class GameScene extends Phaser.Scene {
   private machineCup!: Phaser.GameObjects.Image;
   private brewBar!: Phaser.GameObjects.Rectangle;
 
+  private moneyText!: Phaser.GameObjects.BitmapText;
+  private clockText!: Phaser.GameObjects.BitmapText;
+  private hearts: Phaser.GameObjects.Image[] = [];
+
   constructor() {
     super('Game');
   }
 
   create(): void {
-    this.night = new Night();
+    this.night = new Night(NIGHTS[0]!);
     this.views.clear();
     this.add.image(0, 0, 'cafe').setOrigin(0);
     this.add.image(0, 100, 'counter').setOrigin(0).setDepth(1);
@@ -43,13 +49,25 @@ export class GameScene extends Phaser.Scene {
     this.add.image(TRAY_X, SHELF_Y, 'tray').setDepth(1);
     this.trayIcons = this.add.container(TRAY_X, SHELF_Y).setDepth(2);
     this.addButton(303, 'trash', () => this.night.clearTray());
+
+    this.add.rectangle(0, 0, 320, 16, toNumber('black')).setOrigin(0).setDepth(2);
+    this.moneyText = addText(this, 4, 7, '', 'yellow').setOrigin(0, 0.5).setDepth(3);
+    this.clockText = addText(this, 160, 7, '').setDepth(3);
+    this.hearts = Array.from({ length: LIVES }, (_, i) => this.add.image(226 + i * 13, 8, 'heart').setDepth(3));
   }
 
   override update(_time: number, deltaMs: number): void {
     this.night.update(deltaMs);
+    for (const event of this.night.events) {
+      const x = SEAT_X[event.customer.seat]!;
+      if (event.type === 'served') this.floatText(x, `+${event.earned}`, 'yellow');
+      if (event.type === 'lost') this.floatText(x, '-1 vida', 'red');
+    }
     this.night.events.length = 0;
+    this.syncHud();
     this.syncCustomers();
     this.syncStation();
+    if (this.night.status !== 'playing') this.scene.restart();
   }
 
   private addButton(x: number, texture: string, onClick: () => void): void {
@@ -59,6 +77,17 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(90, () => button.clearTint());
       onClick();
     });
+  }
+
+  private floatText(x: number, content: string, color: Color): void {
+    const text = addText(this, x, 62, content, color).setDepth(3);
+    this.tweens.add({ targets: text, y: 42, duration: 900, onComplete: () => text.destroy() });
+  }
+
+  private syncHud(): void {
+    this.moneyText.setText(`${this.night.money}/${this.night.config.goal}`);
+    this.clockText.setText(`${Math.ceil(this.night.remainingMs / 1000)}`);
+    this.hearts.forEach((heart, i) => heart.setTexture(i < this.night.lives ? 'heart' : 'heartEmpty'));
   }
 
   private syncCustomers(): void {
